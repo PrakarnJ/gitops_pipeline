@@ -1,0 +1,32 @@
+# kind cluster config for the local platform.
+#
+# Single control-plane node ONLY. This is deliberate: the Harbor pull path relies
+# on harbor.localtest.me -> 127.0.0.1:443 -> ingress landing on the node that runs
+# ingress-nginx. Adding workers breaks pulls scheduled onto a worker.
+#
+# This file documents the topology. The cluster is actually created by the
+# terraform/modules/kind-cluster module (tehcyx/kind provider), which mirrors
+# these settings. `kind create cluster --config kind/kind-config.yaml` is the
+# CLI fallback if the Terraform provider misbehaves.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:
+      - containerPort: 80
+        hostPort: 80
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 443
+        protocol: TCP
+    # Mount the containerd registry config so the node can pull from local Harbor
+    # over plain HTTP. See kind/certs.d/harbor.localtest.me/hosts.toml.
+    extraMounts:
+      - hostPath: ./kind/certs.d
+        containerPath: /etc/containerd/certs.d

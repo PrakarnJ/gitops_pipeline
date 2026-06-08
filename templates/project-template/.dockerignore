@@ -1,0 +1,10 @@
+.git
+.github
+helm
+argocd
+ci
+README.md
+Makefile
+*.md
+**/*_test.go
+.DS_Store

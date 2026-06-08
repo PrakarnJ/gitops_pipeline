@@ -1,0 +1,29 @@
+# Copy this into the platform repo's gitops/applications/ (renamed) so the
+# app-of-apps picks it up, OR apply it directly with `kubectl apply -f`.
+# Points ArgoCD at THIS project's own chart + repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: myapp # DEV EDITS
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/your-org/myapp.git # DEV EDITS: your app repo
+    targetRevision: main
+    path: helm/app
+    helm:
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: myapp # DEV EDITS
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true

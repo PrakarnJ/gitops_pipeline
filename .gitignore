@@ -1,0 +1,29 @@
+# Terraform / Terragrunt
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars.local
+.terragrunt-cache/
+live/.tfstate/
+# Generated provider/backend files (Terragrunt writes these into each unit)
+**/backend.tf
+**/provider_kind.tf
+**/provider_helm.tf
+
+# Build artifacts
+bin/
+dist/
+
+# Secrets / local creds
+*.pem
+*.key
+kubeconfig
+.env
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

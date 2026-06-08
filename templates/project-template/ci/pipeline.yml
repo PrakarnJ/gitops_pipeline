@@ -1,0 +1,57 @@
+# REFERENCE GitHub Actions workflow: build → scan → push → bump → commit.
+#
+# ⚠️  This does NOT work against a LOCAL platform: a GitHub-hosted runner cannot
+#     reach harbor.localtest.me (it resolves to the runner's own loopback). To
+#     use it you need a cloud-reachable Harbor and a self-hosted runner (or a
+#     tunnel). For local dev, run the Makefile targets on your laptop instead
+#     (see the platform README's `make sample` flow).
+#
+# The build/scan/push logic lives in the Makefile, so this maps directly to
+# GitLab CI / Jenkins -- only credential injection and the commit-back differ.
+name: build-and-deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "helm/**" # anti-loop: don't re-trigger on the tag-bump commit
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to push the values.yaml bump back
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute tag
+        id: t
+        run: echo "tag=dev-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: make build TAG=${{ steps.t.outputs.tag }}
+
+      - name: Trivy scan (gate)
+        run: make scan TAG=${{ steps.t.outputs.tag }}
+
+      - name: Login to Harbor
+        run: |
+          echo "${{ secrets.HARBOR_PASSWORD }}" | \
+            docker login harbor.localtest.me -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin
+
+      - name: Push
+        run: make push TAG=${{ steps.t.outputs.tag }}
+
+      - name: Bump image.tag
+        run: make bump TAG=${{ steps.t.outputs.tag }}
+
+      - name: Commit back (GitOps trigger)
+        run: |
+          git config user.name  "ci-bot"
+          git config user.email "ci-bot@local"
+          git add helm/app/values.yaml
+          git commit -m "ci: bump image.tag to ${{ steps.t.outputs.tag }} [skip ci]" || exit 0
+          git push

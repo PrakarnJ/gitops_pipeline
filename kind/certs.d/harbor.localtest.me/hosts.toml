@@ -1,0 +1,10 @@
+# containerd registry config (the modern hosts.toml method, not the deprecated
+# containerdConfigPatches mirrors block).
+#
+# This lets the kind node's containerd PULL images from local Harbor over plain
+# HTTP. The host Docker daemon needs the matching `insecure-registries` entry to
+# PUSH (see README). Both sides MUST agree on http-vs-https.
+server = "http://harbor.localtest.me"
+
+[host."http://harbor.localtest.me"]
+  capabilities = ["pull", "resolve"]

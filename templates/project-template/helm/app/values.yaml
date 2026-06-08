@@ -1,0 +1,51 @@
+# Lines marked DEV EDITS are what you change when onboarding a project.
+# image.tag is owned by CI -- do not hand-edit it.
+nameOverride: "myapp" # DEV EDITS: your app name
+
+image:
+  repository: harbor.localtest.me/library/myapp # DEV EDITS: Harbor path
+  tag: "dev-0000000" # >>> CI bumps this to the git short SHA <<<
+  pullPolicy: IfNotPresent
+
+# Harbor "library" project is public by default → no pull secret needed.
+# Private project: imagePullSecrets: [{ name: regcred }] and seed the secret
+# into the app namespace.
+imagePullSecrets: []
+
+replicaCount: 1
+containerPort: 8080 # DEV EDITS if your app listens elsewhere
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: myapp.localtest.me # DEV EDITS: <app>.localtest.me
+  path: /
+  pathType: Prefix
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+probes:
+  path: /healthz
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532 # distroless nonroot uid
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop: ["ALL"]

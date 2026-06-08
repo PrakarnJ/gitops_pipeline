@@ -1,0 +1,16 @@
+# ArgoCD values for local kind. Runs the server in insecure mode (TLS terminates
+# at / is unnecessary behind ingress-nginx locally), exposed at argocd.localtest.me.
+configs:
+  params:
+    server.insecure: true
+
+server:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.localtest.me
+    annotations:
+      nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+    extraTls:
+      []
+      # left empty: plain HTTP locally

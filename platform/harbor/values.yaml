@@ -1,0 +1,36 @@
+# Harbor values for local kind. Plain HTTP (no TLS) -- simplest local path.
+# The matching pieces live elsewhere:
+#   - host Docker daemon: "insecure-registries": ["harbor.localtest.me"]  (README)
+#   - node containerd:    kind/certs.d/harbor.localtest.me/hosts.toml (http)
+expose:
+  type: ingress
+  tls:
+    enabled: false
+  ingress:
+    className: nginx
+    hosts:
+      core: harbor.localtest.me
+    annotations:
+      # CRITICAL: without this, pushing large image layers fails with HTTP 413.
+      nginx.ingress.kubernetes.io/proxy-body-size: "0"
+
+externalURL: http://harbor.localtest.me
+
+# Default admin password. CHANGE THIS for anything beyond a throwaway laptop.
+harborAdminPassword: "Harbor12345"
+
+# Use kind's built-in rancher local-path provisioner (StorageClass "standard").
+persistence:
+  enabled: true
+  persistentVolumeClaim:
+    registry:
+      storageClass: "standard"
+    jobservice:
+      jobLog:
+        storageClass: "standard"
+    database:
+      storageClass: "standard"
+    redis:
+      storageClass: "standard"
+    trivy:
+      storageClass: "standard"

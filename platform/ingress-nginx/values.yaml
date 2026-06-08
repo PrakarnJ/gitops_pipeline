@@ -1,0 +1,21 @@
+# ingress-nginx values for kind. The controller is pinned to the control-plane
+# node and binds host ports 80/443 (which kind maps to the laptop), so
+# *.localtest.me reaches it directly.
+controller:
+  hostPort:
+    enabled: true
+  service:
+    type: NodePort
+  # Pin to the node labelled by kind's kubeadm patch.
+  nodeSelector:
+    ingress-ready: "true"
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Equal
+      effect: NoSchedule
+  publishService:
+    enabled: false
+  # Pick up Ingresses that omit an ingressClassName too (convenience locally).
+  watchIngressWithoutClass: true
+  admissionWebhooks:
+    enabled: true

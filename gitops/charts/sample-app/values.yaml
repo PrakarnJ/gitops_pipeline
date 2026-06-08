@@ -1,0 +1,48 @@
+nameOverride: "sample-app"
+
+image:
+  repository: harbor.localtest.me/library/sample-app
+  tag: "dev-0000000" # overridden by the Application's inline helm.values
+  pullPolicy: IfNotPresent
+
+# Harbor's "library" project is public (anonymous pull), so none is needed.
+# For a private project, add: [{ name: regcred }] and seed the secret.
+imagePullSecrets: []
+
+replicaCount: 1
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: sample.localtest.me
+  path: /
+  pathType: Prefix
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+probes:
+  path: /healthz
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop: ["ALL"]
